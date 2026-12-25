@@ -715,7 +715,6 @@
       ].filter(Boolean).join("");
 
       const mediaButtons = [
-        top.cry_url ? `<button class="mini-btn" id="cryBtn" type="button">🔊 Play Cry</button>` : "",
         (top.shiny_sprite_url && top.official_sprite_url)
           ? `<button class="mini-btn" id="shinyBtn" type="button">✦ Shiny</button>`
           : "",
@@ -819,30 +818,6 @@
           ${top5Html}
         </div>
       `;
-
-      const cryBtn = document.getElementById("cryBtn");
-      if (cryBtn && top.cry_url) {
-        cryBtn.addEventListener("click", () => {
-          const audio = new Audio(top.cry_url);
-          cryBtn.classList.add("active");
-          cryBtn.textContent = "🔊 Playing…";
-          const reset = () => {
-            cryBtn.classList.remove("active");
-            cryBtn.textContent = "🔊 Play Cry";
-          };
-          audio.addEventListener("ended", reset);
-          audio.addEventListener("error", () => {
-            cryBtn.classList.remove("active");
-            cryBtn.textContent = "Cry unavailable";
-            setTimeout(reset, 1400);
-          });
-          audio.play().catch(() => {
-            cryBtn.classList.remove("active");
-            cryBtn.textContent = "Cry unavailable";
-            setTimeout(reset, 1400);
-          });
-        });
-      }
 
       const shinyBtn = document.getElementById("shinyBtn");
       const spriteEl = document.getElementById("resultSprite");
