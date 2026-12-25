@@ -165,8 +165,9 @@ When `is_pokemon_prob < 0.5`, `identify()` returns `{"recognized": False, "messa
 
 | File | Size | Description |
 |---|---|---|
-| `pokemon_detector.onnx` | `97.6 MB` | End-to-end quantized INT8 ONNX model (`pixel_values → logits, probs`) |
-| `pokemon_head.safetensors` | `4.0 MB` | Compact `(1351, 768)` multi-modal prototype classifier head |
+| `pokemon_detector.onnx` | `98.6 MB` | Default end-to-end quantized INT8 ONNX model (`pixel_values → logits, probs, is_pokemon_prob`) |
+| `model.safetensors` | `181.2 MB` | Full FP16 weights (`SiglipVisionModel` + prototype head + `IsPokemonGate`, `95.0M` params) for Safetensors/PyTorch inspection |
+| `pokemon_head.safetensors` | `8.1 MB` | Compact `(1351, 768)` multi-modal prototype classifier head + `IsPokemonGate` weights |
 | `pokemon_head.pt` | `4.0 MB` | PyTorch state dict for the prototype head |
 | `labels.json` | `2.36 MB` | Minified rich metadata array for all 1,351 classes (stats, moves, type defenses, shiny sprites, profiles) |
 | `config.json` | `<1 KB` | Preprocessing parameters, quantization info, and version metadata |
