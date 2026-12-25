@@ -264,7 +264,111 @@
       transition: all 0.14s ease;
     }
     .mini-btn:hover { border-color: var(--accent); color: var(--accent); background: #FFF9F2; }
+    .mini-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .mini-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .back-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #FFF9F2;
+      color: var(--accent);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .back-btn:hover { border-color: var(--accent); background: #FBEFE3; }
+    .evo-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+    }
+    .evo-stage {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .evo-arrow {
+      color: var(--ink-muted);
+      font-size: 15px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .evo-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 92px;
+      padding: 7px 6px 6px;
+      border-radius: 12px;
+      background: #FAF7F1;
+      border: 1.5px solid #EAE1D2;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+    .evo-card:hover {
+      border-color: var(--accent);
+      background: #FFF9F2;
+      transform: translateY(-1px);
+    }
+    .evo-card.current {
+      border-color: var(--accent);
+      background: #FFF6EC;
+      box-shadow: 0 0 0 1px rgba(184, 82, 35, 0.15);
+    }
+    .evo-card img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+    .evo-card-name {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      margin-top: 3px;
+    }
+    .evo-card-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      line-height: 1.2;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .forms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 7px;
+      margin-top: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 2px 2px 2px 0;
+    }
+    .forms-grid .evo-card { width: 100%; }
+    .evo-placeholder {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: #EFE9DD;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
     .chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
     .move-pill {
       display: inline-block;
@@ -663,7 +767,19 @@
       resultCard.innerHTML = `<div class="result-empty">Upload an image to see the result here.<br /><span style="font-size:12px;margin-top:6px;">Images are processed locally and never leave your device.</span></div>`;
     }
 
-    function renderResult(res, elapsedMs) {
+    function renderFormCard(item, isCurrent, subLabel) {
+      const sprite = item.official_sprite_url
+        ? `<img src="${esc(item.official_sprite_url)}" alt="${esc(item.display_name)}" loading="lazy" />`
+        : `<div class="evo-placeholder">#${item.form_id}</div>`;
+      const sub = subLabel ? `<div class="evo-card-sub" title="${esc(subLabel)}">${esc(subLabel)}</div>` : "";
+      return `<button class="evo-card${isCurrent ? " current" : ""}" type="button" data-form-id="${item.form_id}">
+        ${sprite}
+        <div class="evo-card-name">${esc(item.display_name)}</div>
+        ${sub}
+      </button>`;
+    }
+
+    function renderResult(res, elapsedMs, activeForm = null) {
       if (!res.recognized) {
         resultCard.innerHTML = `
           <div class="reject-box">
@@ -678,13 +794,29 @@
         return;
       }
 
-      const top = res.match;
-      const spConf = top.species_confidence_percent ?? top.confidence_percent;
-      const isSplitForm = spConf - top.confidence_percent >= 1.0;
-      const headlinePct = isSplitForm ? spConf.toFixed(1) : top.confidence_percent.toFixed(1);
-      const subConfHtml = isSplitForm
-        ? `<div class="match-pct-label mono">form: ${top.confidence_percent.toFixed(1)}% · ${elapsedMs} ms</div>`
-        : `<div class="match-pct-label mono">confidence · ${elapsedMs} ms</div>`;
+      const detected = res.match;
+      const top = activeForm || detected;
+      const isViewingDetected = top.form_id === detected.form_id;
+
+      const spConf = detected.species_confidence_percent ?? detected.confidence_percent;
+      const isSplitForm = spConf - detected.confidence_percent >= 1.0;
+      const headlinePct = isSplitForm ? spConf.toFixed(1) : detected.confidence_percent.toFixed(1);
+      const confBlockHtml = isViewingDetected
+        ? `<div class="match-conf">
+            <div class="match-pct">${headlinePct}%</div>
+            ${isSplitForm
+              ? `<div class="match-pct-label mono">form: ${detected.confidence_percent.toFixed(1)}% · ${elapsedMs} ms</div>`
+              : `<div class="match-pct-label mono">confidence · ${elapsedMs} ms</div>`}
+          </div>`
+        : `<div class="match-conf">
+            <div class="match-pct" style="font-size:14px;color:var(--accent);">Viewing form</div>
+            <div class="match-pct-label mono">#${top.form_id}</div>
+          </div>`;
+
+      const backBtnHtml = isViewingDetected
+        ? ""
+        : `<button class="back-btn" id="backToDetectedBtn" type="button">← Back to detected: ${esc(detected.display_name)}</button>`;
+
       const typesHtml = (top.types || []).map(t => {
         const [bg, fg] = TYPE_COLORS[t] || ["#ECE9E1", "#4A463E"];
         return `<span class="type-pill" style="background:${bg};color:${fg};">${esc(t)}</span>`;
@@ -772,6 +904,54 @@
           </div>
         </div>` : "";
 
+      const familyEntries = (detector?.labels || []).filter((d) => d.chain_id === top.chain_id);
+      const defaultEvos = familyEntries.filter((d) => d.is_default);
+      const stageMap = new Map();
+      for (const e of defaultEvos) {
+        const st = e.stage_order ?? 1;
+        if (!stageMap.has(st)) stageMap.set(st, []);
+        stageMap.get(st).push(e);
+      }
+      const sortedStages = Array.from(stageMap.entries()).sort((a, b) => a[0] - b[0]);
+      const evoChainHtml = sortedStages.length > 1 ? `
+        <div class="section">
+          <div class="top5-title">Evolution Line <span class="mono" style="font-weight:500;text-transform:none;letter-spacing:0;">(click to inspect)</span></div>
+          <div class="evo-chain">
+            ${sortedStages.map(([st, members], idx) => {
+              const stageHtml = members.sort((a, b) => a.species_id - b.species_id).map((m) => {
+                const rawTrig = (m.triggers || []).filter((t) => t && t !== "Base Stage")[0] || "Base";
+                return renderFormCard(m, m.form_id === top.form_id, st === 1 ? "Base" : rawTrig);
+              }).join("");
+              return `${idx > 0 ? `<span class="evo-arrow">→</span>` : ""}<div class="evo-stage">${stageHtml}</div>`;
+            }).join("")}
+          </div>
+        </div>` : "";
+
+      const allAlts = familyEntries.filter((d) => !d.is_default || d.form_id !== top.form_id && d.species_id === top.species_id);
+      const sameSpeciesForms = allAlts
+        .filter((d) => d.species_id === top.species_id && d.form_id !== top.form_id)
+        .sort((a, b) => (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0) || a.form_id - b.form_id);
+      const otherFamilyForms = familyEntries
+        .filter((d) => !d.is_default && d.species_id !== top.species_id)
+        .sort((a, b) => a.stage_order - b.stage_order || a.species_id - b.species_id || a.form_id - b.form_id);
+
+      const formsHtml = (sameSpeciesForms.length || otherFamilyForms.length) ? `
+        <div class="section">
+          <div class="top5-title">Other Forms <span class="mono" style="font-weight:500;text-transform:none;letter-spacing:0;">(${sameSpeciesForms.length + otherFamilyForms.length})</span></div>
+          ${sameSpeciesForms.length ? `
+            <div class="sub-label">${esc(top.species_display_name || top.display_name)} forms</div>
+            <div class="forms-grid">
+              ${sameSpeciesForms.map((f) => renderFormCard(f, f.form_id === top.form_id, (f.types || []).join("/"))).join("")}
+            </div>
+          ` : ""}
+          ${otherFamilyForms.length ? `
+            <div class="sub-label">Other family forms</div>
+            <div class="forms-grid">
+              ${otherFamilyForms.map((f) => renderFormCard(f, f.form_id === top.form_id, (f.types || []).join("/"))).join("")}
+            </div>
+          ` : ""}
+        </div>` : "";
+
       const top5Html = (res.predictions || []).map(p =>
         `<div class="top5-row">
           <span>#${p.rank} ${esc(p.display_name)} <span class="mono" style="color:#847B6F;font-size:11px;">#${p.form_id}</span></span>
@@ -780,6 +960,7 @@
       ).join("");
 
       resultCard.innerHTML = `
+        ${backBtnHtml}
         <div class="match-top">
           <div class="match-identity">
             ${spriteHtml}
@@ -791,10 +972,7 @@
               ${mediaHtml}
             </div>
           </div>
-          <div class="match-conf">
-            <div class="match-pct">${headlinePct}%</div>
-            ${subConfHtml}
-          </div>
+          ${confBlockHtml}
         </div>
 
         ${top.description ? `<div class="match-desc">${esc(top.description)}</div>` : ""}
@@ -809,6 +987,8 @@
           <span class="mono" style="font-size:11px;color:#847B6F;">(${esc((top.triggers || []).join(" / "))})</span>
         </div>
 
+        ${evoChainHtml}
+        ${formsHtml}
         ${defensesHtml}
         ${movesHtml}
         ${profileHtml}
@@ -818,6 +998,22 @@
           ${top5Html}
         </div>
       `;
+
+      const backBtn = document.getElementById("backToDetectedBtn");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => renderResult(res, elapsedMs, detected));
+      }
+
+      resultCard.querySelectorAll("[data-form-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fid = Number(btn.dataset.formId);
+          const target = (detector?.labels || []).find((d) => d.form_id === fid);
+          if (target) {
+            renderResult(res, elapsedMs, target.form_id === detected.form_id ? detected : target);
+            resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      });
 
       const shinyBtn = document.getElementById("shinyBtn");
       const spriteEl = document.getElementById("resultSprite");
