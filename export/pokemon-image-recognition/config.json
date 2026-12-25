@@ -1,5 +1,9 @@
 {
   "model_name": "pokemon-image-recognition",
+  "model_type": "siglip_vision_model",
+  "architectures": [
+    "SiglipVisionModel"
+  ],
   "backbone": "google/siglip-base-patch16-224",
   "embedding_dim": 768,
   "num_classes": 1351,
