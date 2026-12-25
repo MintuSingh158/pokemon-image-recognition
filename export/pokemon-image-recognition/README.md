@@ -107,7 +107,7 @@ All variants were evaluated locally on CPU (`CPUExecutionProvider`, batch size `
 | 2D Artwork | `lucario` | `Lucario` | **99.50%** | 36.4 ms |
 | 2D Artwork | `sylveon` | `Sylveon` | **100.00%** | 36.4 ms |
 
-`labels.json` is additionally minified (`1,030.1 KB` → **`764.0 KB`**, `-25.8%`).
+`labels.json` is additionally minified (`2.48 MB` containing moves, type defenses, cries, shiny artwork URLs, and full Pokédex profiles for all 1,351 forms).
 
 ### Cross-Universe `IsPokemonGate` (Blocks Other Games & Objects)
 
@@ -146,7 +146,7 @@ When `is_pokemon_prob < 0.5`, `identify()` returns `{"recognized": False, "messa
 | `pokemon_detector.onnx` | `97.6 MB` | End-to-end quantized INT8 ONNX model (`pixel_values → logits, probs`) |
 | `pokemon_head.safetensors` | `4.0 MB` | Compact `(1351, 768)` multi-modal prototype classifier head |
 | `pokemon_head.pt` | `4.0 MB` | PyTorch state dict for the prototype head |
-| `labels.json` | `764 KB` | Minified metadata array for all 1,351 classes |
+| `labels.json` | `2.48 MB` | Minified rich metadata array for all 1,351 classes (stats, moves, type defenses, cries, shiny sprites, profiles) |
 | `config.json` | `<1 KB` | Preprocessing parameters, quantization info, and version metadata |
 | `predict.py` | `~8 KB` | Auto-downloading Python SDK + CLI (`PokemonDetector`) |
 | `requirements.txt` | `<1 KB` | Minimal runtime dependencies |
@@ -290,6 +290,25 @@ Each entry in `labels.json` is indexed identically to the model output dimension
   "weight_kg": 6.0,
   "abilities": "Static, Lightning Rod (Hidden)",
   "official_sprite_url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+  "shiny_sprite_url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/25.png",
+  "cry_url": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg",
+  "notable_moves": ["Nasty Plot", "Growl", "Double Kick", "Electro Ball", "Double Team", "Nuzzle", "Iron Tail", "Discharge", "Wild Charge", "Volt Tackle"],
+  "total_moves": 110,
+  "weaknesses": { "Ground": 2 },
+  "resistances": ["Electric", "Flying", "Steel"],
+  "immunities": [],
+  "base_experience": 112,
+  "color": "Yellow",
+  "habitat": "Forest",
+  "shape": "Quadruped",
+  "egg_groups": ["Ground", "Fairy"],
+  "growth_rate": "Medium",
+  "capture_rate": 190,
+  "base_happiness": 70,
+  "gender_ratio": "50% M / 50% F",
+  "is_legendary": false,
+  "is_mythical": false,
+  "is_baby": false,
   "has_image_prototype": true
 }
 ```
@@ -307,6 +326,7 @@ Each entry in `labels.json` is indexed identically to the model output dimension
 
 ## Changelog
 
+- **`v2.0.2`** — Enriched `labels.json` (`2.48 MB`) across all 1,351 forms with `notable_moves` (up to 10 sampled level-up moves, inherited from base form for all 34 Gigantamax forms), `total_moves`, computed Gen 6+ type defenses (`weaknesses`, `resistances`, `immunities`), `cry_url`, `shiny_sprite_url`, `base_experience`, `color`, `habitat`, `shape`, `egg_groups`, `growth_rate`, `capture_rate`, `base_happiness`, `gender_ratio`, `is_legendary`, `is_mythical`, and `is_baby`. Updated the [Live Demo Space](https://huggingface.co/spaces/mintucode/pokemon-image-recognition-demo) to display Play Cry, Shiny toggle, Legendary/Mythical/Baby badges, Type Defenses, Notable Moves, and the Pokédex Profile grid.
 - **`v2.0.1`** — Upgraded all 326 alternate forms (Alolan, Galarian, Hisuian, Paldean, Gigantamax, Mega/X/Y/Z, Primal, Totem, Origin, Therian, Crowned, Cap, Cosplay, Partner, etc.) to natural English `display_name` values (e.g., `Alolan Raichu`, `Gigantamax Pikachu`, `Mega Charizard X`) and form-specific 3-line Pokédex descriptions highlighting regional/typing/BST/ability differences from the base species.
 - **`v2.0.0`** — Fine-tuned and baked a **cross-universe binary `IsPokemonGate`** (`is_pokemon_prob` output #3) directly inside `pokemon_detector.onnx` (`98.6 MB` INT8) using 53 competing-franchise/world negative prototypes (Palworld, Digimon, Yu-Gi-Oh!, Monster Hunter, Dragon Quest, Sonic, Mario, Zelda, Genshin, Minecraft, Kirby, Hollow Knight, fantasy monsters, animals, objects). Achieved **99.17%** acceptance on 120 stratified Pokémon (`96.67%` Top-1 / `100.00%` Top-5) and **14/14 (100%)** rejection on Palworld Anubis + 12 unseen real photos (`is_pokemon_prob = 0.0%–0.7%`).
 - **`v1.2.3`** — Tightened non-Pokémon rejection to a 2-tier rule (`top_logit >= 72.0` OR `top_logit >= 62.0 AND confidence >= 50.0%`) to reject lookalike creatures like Palworld's Anubis while keeping 100% recall on 80-form artwork and 3D plush photos. Added version-keyed persistent Cache Storage to the Live Demo Space so the model downloads once per version.

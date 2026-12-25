@@ -229,6 +229,101 @@
       margin-right: 4px;
       margin-top: 5px;
     }
+    .special-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-legendary { background: #FBEBD3; color: #8A4A06; border: 1px solid #EBCFA2; }
+    .badge-mythical { background: #F5E6F6; color: #762E82; border: 1px solid #E1C2E5; }
+    .badge-baby { background: #E3F2EC; color: #1B6B4D; border: 1px solid #BDE0D1; }
+    .media-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--ink-soft);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--accent); background: #FFF9F2; }
+    .mini-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .move-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: #F6F2EA;
+      color: var(--ink);
+      border: 1px solid #E6DEC9;
+    }
+    .weak-pill, .immune-pill, .resist-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .weak-pill { background: #FCE9E4; color: #9A2C16; border-color: #F3CBC1; }
+    .weak-pill.x4 { background: #F8D4CC; color: #7C1D0C; border-color: #E5A798; }
+    .immune-pill { background: #E9ECEF; color: #3D454E; border-color: #D2D8DE; }
+    .resist-pill { background: #E8F3EC; color: #1F5E3F; border-color: #C7E0D0; }
+    .sub-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 7px;
+    }
+    .sub-label:first-child { margin-top: 0; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px 12px;
+      margin-top: 6px;
+    }
+    @media (max-width: 520px) {
+      .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .detail-item {
+      background: #FAF7F1;
+      border: 1px solid #EFE7DA;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+    .detail-k {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .detail-v {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 2px;
+      word-break: break-word;
+    }
     .section {
       margin-top: 14px;
       padding-top: 12px;
@@ -439,8 +534,20 @@
       const labelsUrl = `${MODEL_BASE_URL}/labels.json`;
       const modelUrl = `${MODEL_BASE_URL}/pokemon_detector.onnx`;
 
-      const labelsRes = await getCachedOrDownload(cache, labelsUrl, "application/json");
-      const labels = JSON.parse(new TextDecoder().decode(labelsRes.bytes));
+      // Always fetch lightweight labels.json fresh (keeps 98.6 MB ONNX model cached!)
+      let labelsBytes;
+      try {
+        labelsBytes = await fetchWithProgress(labelsUrl);
+        if (cache) {
+          try {
+            await cache.put(labelsUrl, new Response(labelsBytes, { headers: { "Content-Type": "application/json" } }));
+          } catch (_) {}
+        }
+      } catch (_) {
+        const cachedLabels = await getCachedOrDownload(cache, labelsUrl, "application/json");
+        labelsBytes = cachedLabels.bytes;
+      }
+      const labels = JSON.parse(new TextDecoder().decode(labelsBytes));
 
       const modelRes = await getCachedOrDownload(
         cache,
@@ -598,8 +705,73 @@
       }).join("");
 
       const spriteHtml = top.official_sprite_url
-        ? `<img class="sprite" src="${esc(top.official_sprite_url)}" alt="${esc(top.display_name)}" />`
+        ? `<img id="resultSprite" class="sprite" src="${esc(top.official_sprite_url)}" alt="${esc(top.display_name)}" />`
         : "";
+
+      const specialBadges = [
+        top.is_legendary ? `<span class="special-badge badge-legendary">Legendary</span>` : "",
+        top.is_mythical ? `<span class="special-badge badge-mythical">Mythical</span>` : "",
+        top.is_baby ? `<span class="special-badge badge-baby">Baby</span>` : "",
+      ].filter(Boolean).join("");
+
+      const mediaButtons = [
+        top.cry_url ? `<button class="mini-btn" id="cryBtn" type="button">🔊 Play Cry</button>` : "",
+        (top.shiny_sprite_url && top.official_sprite_url)
+          ? `<button class="mini-btn" id="shinyBtn" type="button">✦ Shiny</button>`
+          : "",
+      ].filter(Boolean).join("");
+      const mediaHtml = mediaButtons ? `<div class="media-actions">${mediaButtons}</div>` : "";
+
+      const weaknessEntries = Object.entries(top.weaknesses || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const weaknessesHtml = weaknessEntries.map(([t, mult]) =>
+        `<span class="weak-pill${mult >= 4 ? " x4" : ""}">${esc(t)} ${mult}×</span>`
+      ).join("");
+      const immunitiesHtml = (top.immunities || []).map((t) =>
+        `<span class="immune-pill">${esc(t)} 0×</span>`
+      ).join("");
+      const resistancesHtml = (top.resistances || []).map((t) =>
+        `<span class="resist-pill">${esc(t)}</span>`
+      ).join("");
+      const defensesHtml = (weaknessesHtml || immunitiesHtml || resistancesHtml) ? `
+        <div class="section">
+          <div class="top5-title">Type Defenses</div>
+          ${(weaknessesHtml || immunitiesHtml) ? `
+            <div class="sub-label">Weaknesses &amp; Immunities</div>
+            <div class="chip-wrap">${weaknessesHtml}${immunitiesHtml}</div>
+          ` : ""}
+          ${resistancesHtml ? `
+            <div class="sub-label">Resists</div>
+            <div class="chip-wrap">${resistancesHtml}</div>
+          ` : ""}
+        </div>` : "";
+
+      const movesList = top.notable_moves || [];
+      const movesHtml = movesList.length ? `
+        <div class="section">
+          <div class="top5-title">Notable Moves <span class="mono" style="font-weight:500;text-transform:none;letter-spacing:0;">(${top.total_moves ?? movesList.length} total)</span></div>
+          <div class="chip-wrap">${movesList.map((m) => `<span class="move-pill">${esc(m)}</span>`).join("")}</div>
+        </div>` : "";
+
+      const profileItems = [
+        ["Gender", top.gender_ratio],
+        ["Capture Rate", top.capture_rate != null ? `${top.capture_rate}` : null],
+        ["Egg Groups", Array.isArray(top.egg_groups) ? top.egg_groups.join(", ") : top.egg_groups],
+        ["Growth Rate", top.growth_rate],
+        ["Base Exp", top.base_experience != null ? `${top.base_experience}` : null],
+        ["Color", top.color],
+        ["Habitat", top.habitat],
+      ].filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "");
+      const profileHtml = profileItems.length ? `
+        <div class="section">
+          <div class="top5-title">Pokédex Profile</div>
+          <div class="detail-grid">
+            ${profileItems.map(([k, v]) => `
+              <div class="detail-item">
+                <div class="detail-k">${esc(k)}</div>
+                <div class="detail-v">${esc(v)}</div>
+              </div>`).join("")}
+          </div>
+        </div>` : "";
 
       const top5Html = (res.predictions || []).map(p =>
         `<div class="top5-row">
@@ -613,10 +785,11 @@
           <div class="match-identity">
             ${spriteHtml}
             <div>
-              <div class="match-id mono">#${top.form_id} · ${esc(top.region)}</div>
+              <div class="match-id mono">#${top.form_id} · ${esc(top.region)}${specialBadges}</div>
               <div class="match-name">${esc(top.display_name)}</div>
               ${top.category ? `<div class="match-category">${esc(top.category)}</div>` : ""}
               <div>${typesHtml}</div>
+              ${mediaHtml}
             </div>
           </div>
           <div class="match-conf">
@@ -637,11 +810,51 @@
           <span class="mono" style="font-size:11px;color:#847B6F;">(${esc((top.triggers || []).join(" / "))})</span>
         </div>
 
+        ${defensesHtml}
+        ${movesHtml}
+        ${profileHtml}
+
         <div class="section">
           <div class="top5-title">Top Matches</div>
           ${top5Html}
         </div>
       `;
+
+      const cryBtn = document.getElementById("cryBtn");
+      if (cryBtn && top.cry_url) {
+        cryBtn.addEventListener("click", () => {
+          const audio = new Audio(top.cry_url);
+          cryBtn.classList.add("active");
+          cryBtn.textContent = "🔊 Playing…";
+          const reset = () => {
+            cryBtn.classList.remove("active");
+            cryBtn.textContent = "🔊 Play Cry";
+          };
+          audio.addEventListener("ended", reset);
+          audio.addEventListener("error", () => {
+            cryBtn.classList.remove("active");
+            cryBtn.textContent = "Cry unavailable";
+            setTimeout(reset, 1400);
+          });
+          audio.play().catch(() => {
+            cryBtn.classList.remove("active");
+            cryBtn.textContent = "Cry unavailable";
+            setTimeout(reset, 1400);
+          });
+        });
+      }
+
+      const shinyBtn = document.getElementById("shinyBtn");
+      const spriteEl = document.getElementById("resultSprite");
+      if (shinyBtn && spriteEl && top.shiny_sprite_url) {
+        let showingShiny = false;
+        shinyBtn.addEventListener("click", () => {
+          showingShiny = !showingShiny;
+          spriteEl.src = showingShiny ? top.shiny_sprite_url : top.official_sprite_url;
+          shinyBtn.classList.toggle("active", showingShiny);
+          shinyBtn.textContent = showingShiny ? "✦ Shiny On" : "✦ Shiny";
+        });
+      }
     }
 
     async function handleFile(file) {
