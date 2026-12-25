@@ -1,0 +1,38 @@
+{
+  "model_name": "pokemon-image-recognition",
+  "backbone": "google/siglip-base-patch16-224",
+  "embedding_dim": 768,
+  "num_classes": 1351,
+  "image_size": 224,
+  "normalize_mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "normalize_std": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "prototype_blend": {
+    "image_weight": 0.55,
+    "text_weight": 0.45
+  },
+  "logit_scale": 117.375,
+  "logit_bias": -12.9297,
+  "rejection_thresholds": {
+    "min_is_pokemon_prob": 0.5,
+    "min_logit": 62.0,
+    "min_confidence_percent": 50.0,
+    "high_confidence_logit": 72.0
+  },
+  "outputs": [
+    "logits",
+    "probs",
+    "is_pokemon_prob"
+  ],
+  "quantization": "dynamic_uint8 (MatMul, Gemm)",
+  "onnx_size_mb": 98.6,
+  "version": "2.0.0",
+  "num_negative_prompts": 53
+}

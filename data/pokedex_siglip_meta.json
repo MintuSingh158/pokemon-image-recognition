@@ -1,0 +1,1 @@
+{"model_name": "google/siglip-base-patch16-224", "dim": 768, "logit_scale": 117.375, "logit_bias": -12.9296875, "num_text_forms": 1351, "num_images": 1347}

@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pokémon Image Recognition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF6EE;
+      --surface: #FFFFFF;
+      --soft: #F4EFE5;
+      --border: #E3DACB;
+      --border-strong: #CFC3AF;
+      --ink: #1F1C18;
+      --ink-soft: #5C554B;
+      --ink-muted: #847B6F;
+      --accent: #B85223;
+      --sage: #1B6B4D;
+      --amber: #7C4408;
+      --amber-bg: #FDF7EC;
+      --amber-border: #EED29E;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(180deg, #FAF6EE 0%, #F5EFE4 100%);
+      color: var(--ink);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding: 40px 20px 60px;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+    .subtitle {
+      color: var(--ink-soft);
+      font-size: 15px;
+      line-height: 1.5;
+      margin-top: 8px;
+      max-width: 620px;
+    }
+    .status-bar {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #D97706;
+      flex-shrink: 0;
+    }
+    .status-dot.ready { background: var(--sage); }
+    .status-dot.error { background: #B42318; }
+    .grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 18px rgba(45, 34, 20, 0.045);
+    }
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 250px;
+      background: #FCF9F4;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: #FFF9F2;
+    }
+    .dropzone.disabled { opacity: 0.65; cursor: wait; }
+    .dropzone-title { font-size: 15px; font-weight: 600; color: var(--ink); margin-top: 10px; }
+    .dropzone-sub { font-size: 12.5px; color: var(--ink-muted); margin-top: 4px; }
+    .preview-img {
+      max-width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #F6F2EA;
+      border: 1px solid #EAE2D5;
+      display: none;
+    }
+    .btn-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .result-empty {
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .reject-box {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-left: 4px solid #965708;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .reject-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+    .reject-sub { font-size: 13.5px; color: var(--ink-soft); margin-top: 6px; line-height: 1.5; }
+    .match-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .match-identity { display: flex; align-items: center; gap: 12px; }
+    .sprite {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      background: #F6F2EA;
+      border: 1px solid #EAE2D5;
+      border-radius: 12px;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .match-id { font-size: 11px; color: var(--ink-muted); }
+    .match-name {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+    .match-category {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .match-desc {
+      font-size: 13px;
+      color: var(--ink-soft);
+      font-style: normal;
+      line-height: 1.55;
+      border-left: 2.5px solid #DFD4C2;
+      padding-left: 11px;
+      margin-top: 12px;
+      white-space: pre-line;
+    }
+    .match-conf {
+      text-align: right;
+    }
+    .match-pct {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 30px;
+      font-weight: 600;
+      color: var(--sage);
+      line-height: 1;
+    }
+    .match-pct-label { font-size: 10px; color: var(--ink-muted); margin-top: 3px; }
+    .type-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-right: 4px;
+      margin-top: 5px;
+    }
+    .section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #F0E8DA;
+    }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      margin: 4px 0;
+    }
+    .stat-lbl { width: 30px; color: var(--ink-muted); font-weight: 600; }
+    .stat-val { width: 28px; text-align: right; font-weight: 600; }
+    .stat-bg { flex: 1; height: 6px; background: #EFE9DD; border-radius: 999px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 999px; }
+    .meta { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+    .top5-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+    .top5-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 5px 0;
+      border-bottom: 1px solid #F3EDE2;
+    }
+    .top5-row:last-child { border-bottom: none; }
+    .foot {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="eyebrow">Live Demo · 1,025 Species · 1,351 Forms</div>
+    <h1>Pokémon Image Recognition</h1>
+    <p class="subtitle">
+      Upload any Pokémon artwork, trading card, screenshot, plush toy, or photo.
+      Runs 100% privately in your browser — non-Pokémon images are automatically rejected.
+    </p>
+
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Loading INT8 model (~97.6 MB, cached by your browser after first load)...</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <div class="dropzone disabled" id="dropzone">
+          <img id="previewImg" class="preview-img" alt="Uploaded preview" />
+          <div id="dropPrompt">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B85223" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <div class="dropzone-title">Click or drag an image here</div>
+            <div class="dropzone-sub">PNG, JPG, or WEBP</div>
+          </div>
+        </div>
+        <div class="btn-row" id="actionRow" style="display:none;">
+          <button class="btn" id="changeBtn" type="button">Upload another</button>
+          <button class="btn" id="clearBtn" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="card" id="resultCard">
+        <div class="result-empty">
+          Upload an image to see the result here.<br />
+          <span style="font-size:12px;margin-top:6px;">Images are processed locally and never leave your device.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      Model: <a href="https://huggingface.co/mintucode/pokemon-image-recognition" target="_blank" rel="noopener">mintucode/pokemon-image-recognition</a>
+      · INT8 ONNX · Powered by ONNX Runtime Web
+    </div>
+  </div>
+
+  <script type="module">
+    import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.mjs";
+
+    const MODEL_BASE_URL = "https://huggingface.co/mintucode/pokemon-image-recognition/resolve/main";
+    const NOT_RECOGNIZED_MESSAGE = "Not recognized as a Pokémon";
+
+    async function imageToInputTensor(file, size = 224) {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#F5F5F5";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(bitmap, 0, 0, size, size);
+      const { data } = ctx.getImageData(0, 0, size, size);
+      const plane = size * size;
+      const floatData = new Float32Array(3 * plane);
+      for (let i = 0; i < plane; i++) {
+        floatData[i] = (data[i * 4] / 255 - 0.5) / 0.5;
+        floatData[plane + i] = (data[i * 4 + 1] / 255 - 0.5) / 0.5;
+        floatData[2 * plane + i] = (data[i * 4 + 2] / 255 - 0.5) / 0.5;
+      }
+      return new ort.Tensor("float32", floatData, [1, 3, size, size]);
+    }
+
+    const CACHE_PREFIX = "pokemon-model-cache-v";
+
+    async function fetchWithProgress(url, onProgress) {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
+      const total = Number(resp.headers.get("content-length")) || 0;
+      if (!resp.body || !onProgress) {
+        return new Uint8Array(await resp.arrayBuffer());
+      }
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        onProgress(received, total);
+      }
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return merged;
+    }
+
+    async function getCachedOrDownload(cache, url, contentType, onProgress) {
+      if (cache) {
+        const cachedResp = await cache.match(url);
+        if (cachedResp) {
+          return { bytes: new Uint8Array(await cachedResp.arrayBuffer()), fromCache: true };
+        }
+      }
+      const bytes = await fetchWithProgress(url, onProgress);
+      if (cache) {
+        try {
+          await cache.put(
+            url,
+            new Response(bytes, { headers: { "Content-Type": contentType } })
+          );
+        } catch (_) {
+          // Storage quota exceeded or private browsing mode; continue with in-memory bytes
+        }
+      }
+      return { bytes, fromCache: false };
+    }
+
+    async function loadPokemonDetector(onStatus) {
+      // Check config.json version first so model updates invalidate stale cache automatically
+      let config;
+      try {
+        const cfgResp = await fetch(`${MODEL_BASE_URL}/config.json`, { cache: "no-store" });
+        if (!cfgResp.ok) throw new Error(`HTTP ${cfgResp.status}`);
+        config = await cfgResp.json();
+      } catch (err) {
+        // Offline fallback: search for latest existing cached config.json
+        if ("caches" in window) {
+          const keys = (await caches.keys()).filter((k) => k.startsWith(CACHE_PREFIX)).sort().reverse();
+          for (const key of keys) {
+            const c = await caches.open(key);
+            const hit = await c.match(`${MODEL_BASE_URL}/config.json`);
+            if (hit) { config = await hit.json(); break; }
+          }
+        }
+        if (!config) throw err;
+      }
+
+      const version = config.version || "1.0.0";
+      const cacheName = `${CACHE_PREFIX}${version}`;
+      let cache = null;
+      if ("caches" in window) {
+        // Remove older cached model versions whenever config.version changes
+        const allKeys = await caches.keys();
+        await Promise.all(
+          allKeys
+            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== cacheName)
+            .map((k) => caches.delete(k))
+        );
+        cache = await caches.open(cacheName);
+        try {
+          await cache.put(
+            `${MODEL_BASE_URL}/config.json`,
+            new Response(JSON.stringify(config), { headers: { "Content-Type": "application/json" } })
+          );
+        } catch (_) {}
+      }
+
+      const labelsUrl = `${MODEL_BASE_URL}/labels.json`;
+      const modelUrl = `${MODEL_BASE_URL}/pokemon_detector.onnx`;
+
+      const labelsRes = await getCachedOrDownload(cache, labelsUrl, "application/json");
+      const labels = JSON.parse(new TextDecoder().decode(labelsRes.bytes));
+
+      const modelRes = await getCachedOrDownload(
+        cache,
+        modelUrl,
+        "application/octet-stream",
+        (received, total) => {
+          if (!onStatus) return;
+          const gotMB = (received / (1024 * 1024)).toFixed(1);
+          if (total > 0) {
+            const totMB = (total / (1024 * 1024)).toFixed(1);
+            const pct = Math.min(100, Math.round((received / total) * 100));
+            onStatus(`Downloading model once (v${version}): ${gotMB} / ${totMB} MB (${pct}%)...`);
+          } else {
+            onStatus(`Downloading model once (v${version}): ${gotMB} MB...`);
+          }
+        }
+      );
+
+      if (onStatus) {
+        onStatus(modelRes.fromCache ? `Initializing cached model (v${version})...` : `Initializing model (v${version})...`);
+      }
+
+      const session = await ort.InferenceSession.create(modelRes.bytes, {
+        executionProviders: ["wasm"],
+      });
+      const inputName = session.inputNames[0];
+      const minIsPokemonProb = config?.rejection_thresholds?.min_is_pokemon_prob ?? 0.5;
+      const minLogit = config?.rejection_thresholds?.min_logit ?? 62.0;
+      const minConfidence = config?.rejection_thresholds?.min_confidence_percent ?? 50.0;
+      const highConfidenceLogit = config?.rejection_thresholds?.high_confidence_logit ?? 72.0;
+
+      return {
+        config,
+        labels,
+        fromCache: modelRes.fromCache,
+        version,
+        async identify(file, topK = 5) {
+          const tensor = await imageToInputTensor(file, config.image_size || 224);
+          const outputs = await session.run({ [inputName]: tensor });
+          const probs = outputs.probs.data;
+          const logits = outputs.logits.data;
+          const isPokemonTensor = outputs.is_pokemon_prob ? outputs.is_pokemon_prob.data : null;
+          const isPokemonProb = isPokemonTensor ? Number(isPokemonTensor[0]) : null;
+          const indices = Array.from(probs.keys()).sort((a, b) => probs[b] - probs[a]);
+          const topIdx = indices[0];
+          const topLogit = Number(logits[topIdx]);
+          const topConf = Number((probs[topIdx] * 100).toFixed(2));
+          const isPokemon =
+            isPokemonProb !== null
+              ? isPokemonProb >= minIsPokemonProb
+              : topLogit >= highConfidenceLogit || (topLogit >= minLogit && topConf >= minConfidence);
+          if (!isPokemon) {
+            return { recognized: false, message: NOT_RECOGNIZED_MESSAGE, match: null, predictions: [] };
+          }
+          const topSpeciesId = labels[topIdx].species_id;
+          let speciesProbSum = 0;
+          for (let i = 0; i < probs.length; i++) {
+            if (labels[i].species_id === topSpeciesId) speciesProbSum += probs[i];
+          }
+          const speciesConfidence = Number((speciesProbSum * 100).toFixed(2));
+
+          const predictions = indices.slice(0, topK).map((idx, i) => ({
+            ...labels[idx],
+            rank: i + 1,
+            confidence_percent: Number((probs[idx] * 100).toFixed(2)),
+            probability: Number(probs[idx].toFixed(6)),
+            logit: Number(logits[idx].toFixed(4)),
+            ...(i === 0 ? { species_confidence_percent: speciesConfidence } : {}),
+          }));
+          return {
+            recognized: true,
+            is_pokemon_prob: isPokemonProb !== null ? Number((isPokemonProb * 100).toFixed(1)) : null,
+            match: predictions[0],
+            predictions,
+          };
+        },
+      };
+    }
+
+    const TYPE_COLORS = {
+      Normal: ["#ECE9E1", "#4A463E"], Fire: ["#FCE5DC", "#9A3412"], Water: ["#E1EFFA", "#1E5A8A"],
+      Electric: ["#FBF2CD", "#855A04"], Grass: ["#E2F1E3", "#1F6133"], Ice: ["#E0F4F6", "#16626E"],
+      Fighting: ["#FBE6DA", "#8C3B1A"], Poison: ["#EFE3F6", "#643083"], Ground: ["#F2E7D8", "#6B441B"],
+      Flying: ["#E6ECF9", "#354F8C"], Psychic: ["#FCE3EC", "#98274F"], Bug: ["#ECF2DA", "#4A6118"],
+      Rock: ["#EDE8DB", "#5B5035"], Ghost: ["#E8E4F3", "#4B3B78"], Dragon: ["#E3E5FA", "#373B9E"],
+      Dark: ["#E6E2DE", "#3E3530"], Steel: ["#E4ECEF", "#3A5563"], Fairy: ["#FBE6F4", "#8A346E"],
+    };
+
+    const STAT_COLORS = {
+      hp: "#2E7D5B", attack: "#C96A3B", defense: "#C49A3A",
+      sp_atk: "#4C7EA8", sp_def: "#7A639B", speed: "#B85C7E",
+    };
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const previewImg = document.getElementById("previewImg");
+    const dropPrompt = document.getElementById("dropPrompt");
+    const actionRow = document.getElementById("actionRow");
+    const changeBtn = document.getElementById("changeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const resultCard = document.getElementById("resultCard");
+
+    let detector = null;
+    let currentObjectUrl = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function setEmptyResult() {
+      resultCard.innerHTML = `<div class="result-empty">Upload an image to see the result here.<br /><span style="font-size:12px;margin-top:6px;">Images are processed locally and never leave your device.</span></div>`;
+    }
+
+    function renderResult(res, elapsedMs) {
+      if (!res.recognized) {
+        resultCard.innerHTML = `
+          <div class="reject-box">
+            <div class="reject-title">Not recognized as a Pokémon</div>
+            <div class="reject-sub">
+              This image doesn't match any Pokémon strongly enough, so no Pokémon suggestion was shown.
+              Try a clearer photo, artwork, trading card, or plush toy centered in the frame.
+            </div>
+          </div>
+          <div class="mono" style="font-size:11px;color:#847B6F;margin-top:12px;">Checked in ${elapsedMs} ms</div>
+        `;
+        return;
+      }
+
+      const top = res.match;
+      const spConf = top.species_confidence_percent ?? top.confidence_percent;
+      const isSplitForm = spConf - top.confidence_percent >= 1.0;
+      const headlinePct = isSplitForm ? spConf.toFixed(1) : top.confidence_percent.toFixed(1);
+      const subConfHtml = isSplitForm
+        ? `<div class="match-pct-label mono">form: ${top.confidence_percent.toFixed(1)}% · ${elapsedMs} ms</div>`
+        : `<div class="match-pct-label mono">confidence · ${elapsedMs} ms</div>`;
+      const typesHtml = (top.types || []).map(t => {
+        const [bg, fg] = TYPE_COLORS[t] || ["#ECE9E1", "#4A463E"];
+        return `<span class="type-pill" style="background:${bg};color:${fg};">${esc(t)}</span>`;
+      }).join("");
+
+      const statEntries = [
+        ["HP", "hp"], ["ATK", "attack"], ["DEF", "defense"],
+        ["SPA", "sp_atk"], ["SPD", "sp_def"], ["SPE", "speed"],
+      ];
+      const statsHtml = statEntries.map(([lbl, key]) => {
+        const val = top.stats?.[key] ?? 0;
+        const pct = Math.min(100, Math.round((val / 180) * 100));
+        return `<div class="stat-row">
+          <span class="stat-lbl mono">${lbl}</span>
+          <span class="stat-val mono">${val}</span>
+          <div class="stat-bg"><div class="stat-fill" style="width:${pct}%;background:${STAT_COLORS[key]};"></div></div>
+        </div>`;
+      }).join("");
+
+      const spriteHtml = top.official_sprite_url
+        ? `<img class="sprite" src="${esc(top.official_sprite_url)}" alt="${esc(top.display_name)}" />`
+        : "";
+
+      const top5Html = (res.predictions || []).map(p =>
+        `<div class="top5-row">
+          <span>#${p.rank} ${esc(p.display_name)} <span class="mono" style="color:#847B6F;font-size:11px;">#${p.form_id}</span></span>
+          <strong class="mono">${p.confidence_percent.toFixed(2)}%</strong>
+        </div>`
+      ).join("");
+
+      resultCard.innerHTML = `
+        <div class="match-top">
+          <div class="match-identity">
+            ${spriteHtml}
+            <div>
+              <div class="match-id mono">#${top.form_id} · ${esc(top.region)}</div>
+              <div class="match-name">${esc(top.display_name)}</div>
+              ${top.category ? `<div class="match-category">${esc(top.category)}</div>` : ""}
+              <div>${typesHtml}</div>
+            </div>
+          </div>
+          <div class="match-conf">
+            <div class="match-pct">${headlinePct}%</div>
+            ${subConfHtml}
+          </div>
+        </div>
+
+        ${top.description ? `<div class="match-desc">${esc(top.description)}</div>` : ""}
+
+        <div class="section">${statsHtml}</div>
+
+        <div class="section meta">
+          <strong>BST:</strong> <span class="mono">${top.bst}</span> &nbsp;·&nbsp;
+          <strong>Size:</strong> ${top.height_m}m / ${top.weight_kg}kg<br />
+          <strong>Abilities:</strong> ${esc(top.abilities || "—")}<br />
+          <strong>Evolution Family:</strong> ${esc(top.family_label)}
+          <span class="mono" style="font-size:11px;color:#847B6F;">(${esc((top.triggers || []).join(" / "))})</span>
+        </div>
+
+        <div class="section">
+          <div class="top5-title">Top Matches</div>
+          ${top5Html}
+        </div>
+      `;
+    }
+
+    async function handleFile(file) {
+      if (!file || !detector) return;
+      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = URL.createObjectURL(file);
+      previewImg.src = currentObjectUrl;
+      previewImg.style.display = "block";
+      dropPrompt.style.display = "none";
+      actionRow.style.display = "flex";
+      resultCard.innerHTML = `<div class="result-empty">Analyzing image...</div>`;
+
+      try {
+        const t0 = performance.now();
+        const res = await detector.identify(file, 5);
+        const ms = Math.round(performance.now() - t0);
+        renderResult(res, ms);
+      } catch (err) {
+        resultCard.innerHTML = `<div class="reject-box"><div class="reject-title">Could not process image</div><div class="reject-sub">${esc(err.message)}</div></div>`;
+      }
+    }
+
+    dropzone.addEventListener("click", () => { if (detector) fileInput.click(); });
+    changeBtn.addEventListener("click", () => { if (detector) fileInput.click(); });
+    clearBtn.addEventListener("click", () => {
+      if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+      fileInput.value = "";
+      previewImg.style.display = "none";
+      previewImg.src = "";
+      dropPrompt.style.display = "block";
+      actionRow.style.display = "none";
+      setEmptyResult();
+    });
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files?.[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (detector) dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (detector) handleFile(e.dataTransfer.files?.[0]);
+    });
+
+    try {
+      detector = await loadPokemonDetector((msg) => { statusText.textContent = msg; });
+      statusDot.classList.add("ready");
+      statusText.textContent = detector.fromCache
+        ? `Ready (loaded from browser cache · v${detector.version}) — ${detector.labels.length} Pokémon forms.`
+        : `Ready (saved to browser cache · v${detector.version}) — ${detector.labels.length} Pokémon forms.`;
+      dropzone.classList.remove("disabled");
+    } catch (err) {
+      statusDot.classList.add("error");
+      statusText.textContent = `Failed to load model: ${err.message}`;
+    }
+  </script>
+</body>
+</html>
