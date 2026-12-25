@@ -6,12 +6,34 @@ pipeline_tag: image-classification
 library_name: onnxruntime
 tags:
   - image-classification
-  - onnx
-  - int8
+  - vit
+  - vision
   - siglip
+  - onnx
+  - onnxruntime-web
+  - int8
+  - safetensors
   - pokemon
+  - pokedex
+  - poketwo
+  - discord
+  - game
+  - gen1
+  - gen2
+  - gen3
+  - gen4
+  - gen5
+  - gen6
+  - gen7
+  - gen8
+  - gen9
+  - regional-forms
+  - mega-evolution
+  - gigantamax
+  - pokeapi
   - computer-vision
   - zero-shot-classification
+  - out-of-distribution-detection
   - edge-ai
   - web-ai
 ---
