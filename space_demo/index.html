@@ -927,29 +927,16 @@
           </div>
         </div>` : "";
 
-      const allAlts = familyEntries.filter((d) => !d.is_default || d.form_id !== top.form_id && d.species_id === top.species_id);
-      const sameSpeciesForms = allAlts
+      const otherForms = familyEntries
         .filter((d) => d.species_id === top.species_id && d.form_id !== top.form_id)
         .sort((a, b) => (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0) || a.form_id - b.form_id);
-      const otherFamilyForms = familyEntries
-        .filter((d) => !d.is_default && d.species_id !== top.species_id)
-        .sort((a, b) => a.stage_order - b.stage_order || a.species_id - b.species_id || a.form_id - b.form_id);
 
-      const formsHtml = (sameSpeciesForms.length || otherFamilyForms.length) ? `
+      const formsHtml = otherForms.length ? `
         <div class="section">
-          <div class="top5-title">Other Forms <span class="mono" style="font-weight:500;text-transform:none;letter-spacing:0;">(${sameSpeciesForms.length + otherFamilyForms.length})</span></div>
-          ${sameSpeciesForms.length ? `
-            <div class="sub-label">${esc(top.species_display_name || top.display_name)} forms</div>
-            <div class="forms-grid">
-              ${sameSpeciesForms.map((f) => renderFormCard(f, f.form_id === top.form_id, (f.types || []).join("/"))).join("")}
-            </div>
-          ` : ""}
-          ${otherFamilyForms.length ? `
-            <div class="sub-label">Other family forms</div>
-            <div class="forms-grid">
-              ${otherFamilyForms.map((f) => renderFormCard(f, f.form_id === top.form_id, (f.types || []).join("/"))).join("")}
-            </div>
-          ` : ""}
+          <div class="top5-title">Other Forms of ${esc(top.species_display_name || top.display_name)} <span class="mono" style="font-weight:500;text-transform:none;letter-spacing:0;">(${otherForms.length})</span></div>
+          <div class="forms-grid">
+            ${otherForms.map((f) => renderFormCard(f, f.form_id === top.form_id, (f.types || []).join("/"))).join("")}
+          </div>
         </div>` : "";
 
       const top5Html = (res.predictions || []).map(p =>
